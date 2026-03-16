@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planificateur de repas</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c9774e">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root {
+    --cream: #fdf6ec;
+    --warm: #f5e6d0;
+    --terracotta: #c4704a;
+    --terra-light: #e8956d;
+    --terra-dark: #9b4f2c;
+    --sage: #7a9e7e;
+    --sage-light: #b2cdb5;
+    --ink: #2c2416;
+    --muted: #8a7a6a;
+    --card: #fffdf8;
+    --shadow: rgba(44,36,22,0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Lato', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--terracotta);
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(156,79,44,0.25);
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+  header h1 span { font-style: italic; font-weight: 400; opacity: 0.85; }
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: #fff;
+  }
+  .week-nav button {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .week-nav button:hover { background: rgba(255,255,255,0.35); }
+  .week-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-style: italic;
+    min-width: 180px;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    background: var(--warm);
+    border-bottom: 2px solid rgba(196,112,74,0.2);
+    padding: 0 40px;
+  }
+  .tab {
+    padding: 14px 28px;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .tab.active { color: var(--terracotta); border-bottom-color: var(--terracotta); }
+  .tab:hover:not(.active) { color: var(--ink); }
+
+  /* MAIN */
+  main { padding: 32px 40px; max-width: 1100px; margin: 0 auto; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* WEEK PLANNER */
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 14px;
+  }
+  .day-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px 14px;
+    box-shadow: 0 2px 12px var(--shadow);
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 4px solid var(--sage-light);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .day-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--shadow); }
+  .day-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--terracotta);
+  }
+  .meal-slot { display: flex; flex-direction: column; gap: 4px; }
+  .meal-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .meal-input {
+    width: 100%;
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.82rem;
+    color: var(--ink);
+    background: var(--warm);
+    transition: border-color 0.2s, background 0.2s;
+    resize: none;
+    min-height: 38px;
+  }
+  .meal-input:focus {
+    outline: none;
+    border-color: var(--terracotta);
+    background: #fff;
+  }
+  .meal-input::placeholder { color: #bba99a; font-style: italic; }
+
+  .suggest-btn {
+    margin-top: auto;
+    background: none;
+    border: 1.5px dashed var(--sage);
+    color: var(--sage);
+    border-radius: 8px;
+    padding: 5px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    font-family: 'Lato', sans-serif;
+  }
+  .suggest-btn:hover { background: var(--sage); color: #fff; }
+
+  /* SHOPPING LIST */
+  .shopping-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .shopping-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--ink);
+  }
+  .btn {
+    background: var(--terracotta);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-family: 'Lato', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn:hover { background: var(--terra-dark); transform: translateY(-1px); }
+  .btn.secondary {
+    background: var(--sage);
+  }
+  .btn.secondary:hover { background: #5d8762; }
+
+  .shopping-meals-summary {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+  .shopping-meals-summary h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .meals-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .meal-pill {
+    background: var(--warm);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.82rem;
+    color: var(--ink);
+  }
+
+  .shopping-list-area {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+  .shopping-list-area h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 16px;
+  }
+  .add-item-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .add-item-row input {
+    flex: 1;
+    border: 1.5px solid var(--warm);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.9rem;
+    background: var(--cream);
+    color: var(--ink);
+    transition: border-color 0.2s;
+  }
+  .add-item-row input:focus { outline: none; border-color: var(--terracotta); }
+  .add-item-row button {
+    background: var(--terracotta);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .add-item-row button:hover { background: var(--terra-dark); }
+
+  .shop-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--warm);
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .shop-item:last-child { border-bottom: none; }
+  .shop-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--terracotta); cursor: pointer; }
+  .shop-item label {
+    flex: 1;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: color 0.2s, text-decoration 0.2s;
+  }
+  .shop-item.checked label { color: var(--muted); text-decoration: line-through; }
+  .shop-item .del-btn {
+    background: none;
+    border: none;
+    color: #ccc;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: color 0.2s;
+    padding: 2px 6px;
+  }
+  .shop-item .del-btn:hover { color: var(--terracotta); }
+
+  /* HISTORY */
+  .history-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .history-controls h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+  }
+  .search-bar {
+    border: 1.5px solid var(--warm);
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.9rem;
+    background: var(--card);
+    color: var(--ink);
+    width: 240px;
+    transition: border-color 0.2s;
+  }
+  .search-bar:focus { outline: none; border-color: var(--terracotta); }
+
+  .history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .history-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 18px 16px;
+    box-shadow: 0 2px 12px var(--shadow);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    border-left: 4px solid var(--terra-light);
+    position: relative;
+  }
+  .history-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--shadow); }
+  .history-card h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  .history-card .hc-meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .history-card .hc-use {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--sage);
+    letter-spacing: 0.5px;
+  }
+  .history-card .hc-del {
+    position: absolute;
+    top: 10px; right: 12px;
+    background: none;
+    border: none;
+    color: #ddd;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .history-card .hc-del:hover { color: var(--terracotta); }
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(44,36,22,0.45);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 32px 28px;
+    width: 400px;
+    max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(44,36,22,0.25);
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: none; } }
+  .modal h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    margin-bottom: 6px;
+    color: var(--terracotta);
+  }
+  .modal p { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+  .suggestions-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .sug-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--warm);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+  }
+  .sug-item button {
+    background: var(--sage);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .sug-item button:hover { background: #5d8762; }
+  .modal-close {
+    width: 100%;
+    background: none;
+    border: 1.5px solid var(--warm);
+    border-radius: 10px;
+    padding: 10px;
+    font-family: 'Lato', sans-serif;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .modal-close:hover { border-color: var(--terracotta); color: var(--terracotta); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--ink);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    .days-grid { grid-template-columns: repeat(3, 1fr); }
+    main { padding: 20px; }
+    header { padding: 20px; }
+    .tabs { padding: 0 20px; }
+  }
+  @media (max-width: 600px) {
+    .days-grid { grid-template-columns: repeat(2, 1fr); }
+    header h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 Mon <span>Planificateur de repas</span></h1>
+  <div class="week-nav">
+    <button id="prevWeek">‹</button>
+    <div class="week-label" id="weekLabel"></div>
+    <button id="nextWeek">›</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="planner">📅 Planifier</button>
+  <button class="tab" data-tab="shopping">🛒 Liste d'épicerie</button>
+  <button class="tab" data-tab="history">📖 Mes repas</button>
+</div>
+
+<main>
+  <!-- PLANNER -->
+  <section class="section active" id="planner">
+    <div class="days-grid" id="daysGrid"></div>
+  </section>
+
+  <!-- SHOPPING -->
+  <section class="section" id="shopping">
+    <div class="shopping-header">
+      <h2>Liste d'épicerie</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn secondary" id="clearChecked">Effacer cochés</button>
+        <button class="btn" id="printList">🖨️ Imprimer</button>
+      </div>
+    </div>
+
+    <div class="shopping-meals-summary">
+      <h3>Repas de la semaine</h3>
+      <div class="meals-pills" id="mealsPills"><em style="color:var(--muted);font-size:0.85rem;">Aucun repas planifié.</em></div>
+    </div>
+
+    <div class="shopping-list-area">
+      <h3>Ingrédients à acheter</h3>
+      <div class="add-item-row">
+        <input type="text" id="newItem" placeholder="Ajouter un item..." />
+        <button onclick="addShopItem()">+</button>
+      </div>
+      <div id="shopItems"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="section" id="history">
+    <div class="history-controls">
+      <h2>Mes repas</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" class="search-bar" id="historySearch" placeholder="Rechercher..." oninput="renderHistory()" />
+        <button class="btn" onclick="openAddMealModal()">+ Ajouter un repas</button>
+      </div>
+    </div>
+    <div class="history-grid" id="historyGrid"></div>
+  </section>
+</main>
+
+<!-- SUGGESTIONS MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Idées de repas</h3>
+    <p id="modalSubtitle"></p>
+    <div class="suggestions-list" id="suggestionsList"></div>
+    <button class="modal-close" onclick="closeModal()">Fermer</button>
+  </div>
+</div>
+
+<!-- ADD MEAL MODAL -->
+<div class="modal-overlay" id="addMealOverlay">
+  <div class="modal">
+    <h3>Ajouter un repas</h3>
+    <p>Ce repas apparaîtra dans les suggestions.</p>
+    <div class="add-item-row" style="margin-bottom:14px;">
+      <input type="text" id="newMealName" placeholder="Nom du repas..." />
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:0;">
+      <button class="btn" style="flex:1" onclick="saveNewMeal()">Ajouter</button>
+      <button class="modal-close" style="flex:1" onclick="closeAddMealModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const DAYS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const MEALS = ['Déjeuner','Dîner','Souper'];
+
+const DEFAULT_SUGGESTIONS = [
+  'Sauté au poulet','Hamburger au poulet','Hamburger au boeuf','Pâté chinois',
+  'Lasagne','Macaroni à la viande','Pâté au poulet','Pâté à la viande',
+  'Spaghetti','Raviolis','Tortellini au fromage','Enchiladas','Tacos au boeuf',
+  'Tacos au poulet','Molletes','Pâtes au thon','Chili','Poisson','Chops de porc',
+  'Steak frites','Pain de viande','Bologne','Boulettes','Crêpes','Côtes levées',
+  'Grilled Cheese','Curry','Soupe','Boeuf Stroganoff','Ragoût','Pizza','Pogo'
+];
+
+// Custom suggestions saved by user
+let customSuggestions = JSON.parse(localStorage.getItem('customSuggestions') || '[]');
+
+function getAllSuggestions() {
+  return [...DEFAULT_SUGGESTIONS, ...customSuggestions.filter(s => !DEFAULT_SUGGESTIONS.includes(s))];
+}
+
+let currentWeekOffset = 0;
+let plans = JSON.parse(localStorage.getItem('mealPlans') || '{}');
+let shopItems = JSON.parse(localStorage.getItem('shopItems') || '[]');
+let history = JSON.parse(localStorage.getItem('mealHistory') || '[]');
+
+let modalTarget = null; // {weekKey, day, meal}
+
+// ─── WEEK UTILS ──────────────────────────────────────────────────────────────
+function getWeekStart(offset = 0) {
+  const d = new Date();
+  const day = d.getDay(); // 0=Sun
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday
+  d.setDate(diff + offset * 7);
+  d.setHours(0,0,0,0);
+  return d;
+}
+
+function weekKey(offset) {
+  const d = getWeekStart(offset);
+  return d.toISOString().slice(0,10);
+}
+
+function weekLabel(offset) {
+  const start = getWeekStart(offset);
+  const end = new Date(start); end.setDate(end.getDate() + 6);
+  const fmt = d => d.toLocaleDateString('fr-CA', {day:'numeric', month:'short'});
+  const label = offset === 0 ? 'Cette semaine' : offset === -1 ? 'Semaine dernière' : offset === 1 ? 'Semaine prochaine' : '';
+  return `${label ? label + '<br>' : ''}<span style="font-size:0.8rem;opacity:0.8;font-style:normal;">${fmt(start)} – ${fmt(end)}</span>`;
+}
+
+// ─── RENDER PLANNER ──────────────────────────────────────────────────────────
+function renderPlanner() {
+  const wk = weekKey(currentWeekOffset);
+  document.getElementById('weekLabel').innerHTML = weekLabel(currentWeekOffset);
+  if (!plans[wk]) plans[wk] = {};
+
+  const grid = document.getElementById('daysGrid');
+  grid.innerHTML = '';
+
+  DAYS.forEach(day => {
+    if (!plans[wk][day]) plans[wk][day] = {};
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    card.innerHTML = `<div class="day-name">${day}</div>`;
+
+    MEALS.forEach(meal => {
+      const val = plans[wk][day][meal] || '';
+      const slot = document.createElement('div');
+      slot.className = 'meal-slot';
+      slot.innerHTML = `<div class="meal-label">${meal}</div>
+        <textarea class="meal-input" placeholder="${meal}..." rows="2">${val}</textarea>`;
+      const ta = slot.querySelector('textarea');
+      ta.addEventListener('input', () => {
+        if (!plans[wk]) plans[wk] = {};
+        if (!plans[wk][day]) plans[wk][day] = {};
+        plans[wk][day][meal] = ta.value;
+        savePlans();
+        renderShoppingMeals();
+      });
+      ta.addEventListener('blur', () => {
+        if (ta.value.trim()) addToHistory(ta.value.trim(), meal);
+      });
+      card.appendChild(slot);
+    });
+
+    const sugBtn = document.createElement('button');
+    sugBtn.className = 'suggest-btn';
+    sugBtn.textContent = '✨ Idées de repas';
+    sugBtn.onclick = () => openModal(wk, day);
+    card.appendChild(sugBtn);
+
+    grid.appendChild(card);
+  });
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────────────
+function openModal(wk, day) {
+  modalTarget = { wk, day };
+  document.getElementById('modalTitle').textContent = `Idées pour ${day}`;
+  document.getElementById('modalSubtitle').textContent = 'Choisissez un repas à ajouter :';
+
+  const list = document.getElementById('suggestionsList');
+  list.innerHTML = '';
+
+  // Combine all suggestions + history names, shuffle, show 10
+  const allNames = getAllSuggestions();
+  history.forEach(h => { if (!allNames.includes(h.name)) allNames.push(h.name); });
+  const shown = allNames.sort(() => Math.random() - 0.5).slice(0, 10);
+
+  shown.forEach(name => {
+    const row = document.createElement('div');
+    row.className = 'sug-item';
+    // Pick which meal slot to suggest (Souper by default, first empty)
+    row.innerHTML = `<span>${name}</span>`;
+    MEALS.forEach(m => {
+      const btn = document.createElement('button');
+      btn.textContent = m;
+      btn.style.marginLeft = '4px';
+      btn.onclick = () => {
+        if (!plans[wk]) plans[wk] = {};
+        if (!plans[wk][day]) plans[wk][day] = {};
+        plans[wk][day][m] = name;
+        savePlans();
+        addToHistory(name, m);
+        renderPlanner();
+        renderShoppingMeals();
+        closeModal();
+        showToast(`"${name}" ajouté au ${m} de ${day}!`);
+      };
+      row.appendChild(btn);
+    });
+    list.appendChild(row);
+  });
+
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+function addToHistory(name, meal) {
+  const existing = history.find(h => h.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    existing.count = (existing.count || 1) + 1;
+    existing.lastUsed = new Date().toLocaleDateString('fr-CA', {day:'numeric',month:'short',year:'numeric'});
+  } else {
+    history.unshift({ id: Date.now(), name, meal, count: 1, lastUsed: new Date().toLocaleDateString('fr-CA',{day:'numeric',month:'short',year:'numeric'}) });
+  }
+  localStorage.setItem('mealHistory', JSON.stringify(history));
+}
+
+function renderHistory() {
+  const q = document.getElementById('historySearch').value.toLowerCase();
+  const filtered = history.filter(h => h.name.toLowerCase().includes(q));
+  const grid = document.getElementById('historyGrid');
+  grid.innerHTML = '';
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">Aucun repas enregistré.<br>Commencez à planifier pour construire votre bibliothèque! 🌿</div>`;
+    return;
+  }
+  filtered.forEach(h => {
+    const card = document.createElement('div');
+    card.className = 'history-card';
+    card.innerHTML = `
+      <button class="hc-del" onclick="deleteHistory(${h.id})" title="Supprimer">✕</button>
+      <h4>${h.name}</h4>
+      <div class="hc-meta">${h.meal} · Fait ${h.count}× · Dernier: ${h.lastUsed}</div>
+      <div class="hc-use" onclick="prefillFromHistory('${h.name.replace(/'/g,"\\'")}','${h.meal}')">+ Ajouter au planificateur</div>`;
+    grid.appendChild(card);
+  });
+}
+
+function deleteHistory(id) {
+  history = history.filter(h => h.id !== id);
+  localStorage.setItem('mealHistory', JSON.stringify(history));
+  renderHistory();
+}
+
+function prefillFromHistory(name, meal) {
+  // Find first empty slot this week
+  const wk = weekKey(currentWeekOffset);
+  if (!plans[wk]) plans[wk] = {};
+  for (const day of DAYS) {
+    if (!plans[wk][day]) plans[wk][day] = {};
+    if (!plans[wk][day][meal]) {
+      plans[wk][day][meal] = name;
+      savePlans();
+      addToHistory(name, meal);
+      // Switch to planner tab
+      document.querySelector('[data-tab="planner"]').click();
+      renderPlanner();
+      renderShoppingMeals();
+      showToast(`"${name}" ajouté au ${day}!`);
+      return;
+    }
+  }
+  showToast(`Tous les créneaux ${meal} sont pleins cette semaine.`);
+}
+
+// ─── SHOPPING ────────────────────────────────────────────────────────────────
+function renderShoppingMeals() {
+  const wk = weekKey(currentWeekOffset);
+  const pills = document.getElementById('mealsPills');
+  pills.innerHTML = '';
+  const meals = [];
+  if (plans[wk]) {
+    DAYS.forEach(d => {
+      MEALS.forEach(m => {
+        const v = plans[wk]?.[d]?.[m];
+        if (v) meals.push(v);
+      });
+    });
+  }
+  if (!meals.length) {
+    pills.innerHTML = '<em style="color:var(--muted);font-size:0.85rem;">Aucun repas planifié.</em>';
+    return;
+  }
+  meals.forEach(m => {
+    const p = document.createElement('span');
+    p.className = 'meal-pill';
+    p.textContent = m;
+    pills.appendChild(p);
+  });
+}
+
+function renderShopList() {
+  const container = document.getElementById('shopItems');
+  container.innerHTML = '';
+  if (!shopItems.length) {
+    container.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;text-align:center;padding:20px;">Votre liste est vide. Ajoutez des items ci-dessus!</p>';
+    return;
+  }
+  shopItems.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'shop-item' + (item.checked ? ' checked' : '');
+    row.innerHTML = `
+      <input type="checkbox" id="si${i}" ${item.checked ? 'checked' : ''} onchange="toggleItem(${i})">
+      <label for="si${i}">${item.name}</label>
+      <button class="del-btn" onclick="removeItem(${i})">✕</button>`;
+    container.appendChild(row);
+  });
+}
+
+function addShopItem() {
+  const input = document.getElementById('newItem');
+  const val = input.value.trim();
+  if (!val) return;
+  shopItems.push({ name: val, checked: false });
+  input.value = '';
+  saveShop();
+  renderShopList();
+}
+
+function toggleItem(i) {
+  shopItems[i].checked = !shopItems[i].checked;
+  saveShop();
+  renderShopList();
+}
+
+function removeItem(i) {
+  shopItems.splice(i, 1);
+  saveShop();
+  renderShopList();
+}
+
+document.getElementById('newItem').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addShopItem();
+});
+
+document.getElementById('clearChecked').onclick = () => {
+  shopItems = shopItems.filter(i => !i.checked);
+  saveShop();
+  renderShopList();
+};
+
+document.getElementById('printList').onclick = () => window.print();
+
+// ─── ADD MEAL TO SUGGESTIONS ─────────────────────────────────────────────────
+function openAddMealModal() {
+  document.getElementById('newMealName').value = '';
+  document.getElementById('addMealOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('newMealName').focus(), 100);
+}
+
+function closeAddMealModal() {
+  document.getElementById('addMealOverlay').classList.remove('open');
+}
+
+function saveNewMeal() {
+  const val = document.getElementById('newMealName').value.trim();
+  if (!val) return;
+  if (!customSuggestions.includes(val) && !DEFAULT_SUGGESTIONS.includes(val)) {
+    customSuggestions.push(val);
+    localStorage.setItem('customSuggestions', JSON.stringify(customSuggestions));
+    // Also add to history so it appears in "Mes repas"
+    addToHistory(val, 'Souper');
+    renderHistory();
+  }
+  closeAddMealModal();
+  showToast(`"${val}" ajouté aux suggestions!`);
+}
+
+document.getElementById('newMealName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveNewMeal();
+});
+
+document.getElementById('addMealOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeAddMealModal();
+});
+
+
+function savePlans() { localStorage.setItem('mealPlans', JSON.stringify(plans)); }
+function saveShop() { localStorage.setItem('shopItems', JSON.stringify(shopItems)); }
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'shopping') { renderShoppingMeals(); renderShopList(); }
+    if (tab.dataset.tab === 'history') renderHistory();
+  });
+});
+
+// ─── WEEK NAV ────────────────────────────────────────────────────────────────
+document.getElementById('prevWeek').onclick = () => { currentWeekOffset--; renderPlanner(); };
+document.getElementById('nextWeek').onclick = () => { currentWeekOffset++; renderPlanner(); };
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderPlanner();
+renderShoppingMeals();
+renderShopList();
+renderHistory();
+</script>
+</body>
+</html>
